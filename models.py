@@ -250,7 +250,7 @@ class Upsampling_Block(nn.Module):
 
 # the default value for these is taken from the scripts of the diffusion paper...
 class DDPM(nn.Module):
-    def __init__(self, *, in_channel, out_channel, base_channel_size=128, ch_mult=[1, 2, 4, 8, 16], num_resnet_blocks=3, attn_resolutions=(14, 7, 3, 1,), dropout=0): # Add any required parameters
+    def __init__(self, *, in_channel, out_channel, base_channel_size=128, ch_mult=[1, 2, 4, 8, 16], num_resnet_blocks=3, attn_resolutions=(16, 14, 8, 7, 4, 3, 1,), dropout=0.1): # Add any required parameters
         super().__init__()
         # Define your model architecture here
         self.base_channel_size = base_channel_size
@@ -312,7 +312,7 @@ class DDPM(nn.Module):
         return x
 
 class ConditionalDDPM(nn.Module):
-    def __init__(self, *, in_channel, out_channel, num_classes, base_channel_size=128, ch_mult=[1, 2, 4, 8], num_resnet_blocks=2, attn_resolutions=(14, 7, 3, 1,), dropout=0): # Add any required parameters
+    def __init__(self, *, in_channel, out_channel, num_classes, base_channel_size=128, ch_mult=[1, 2, 4, 8, 16], num_resnet_blocks=3, attn_resolutions=(16, 14, 8, 7, 4, 3, 1,), dropout=0.1): # Add any required parameters
         super().__init__()
         self.num_classes = num_classes
         # Define your conditional model architecture here

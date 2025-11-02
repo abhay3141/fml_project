@@ -1,3 +1,5 @@
 __pycache__/
-data
+data_CIFAR10
+data_fashion
+data_MNIST
 exps_ddpm

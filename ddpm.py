@@ -94,6 +94,7 @@ def parse_args():
     parser.add_argument("--seed", type=int, default=42, help="Random seed")
     parser.add_argument("--mode", type=str, default="train", choices=["train", "sample"], help="Mode: train or sample")
     parser.add_argument("--masking_schedule", type=str, default="linear", choices=["linear", "cosine"], help="Masking Schedule: linear or cosine")
+    parser.add_argument("--dataset", type=str, default="mnist", choices=["mnist", "fashion", "cifar"], help="which dataset you want to choose")
     # Add any other arguments you want here
     return parser.parse_args()
 
@@ -106,20 +107,42 @@ if __name__ == "__main__":
         print("GPU Name:", torch.cuda.get_device_name(0))
 
     ### Data Preprocessing Start ### (Do not edit this)
-    transform = transforms.Compose([transforms.ToTensor()])
-    train_dataset = datasets.MNIST(root='./data', train=True, download=True, transform=transform)
-    test_dataset = datasets.MNIST(root='./data', train=False, download=True, transform=transform)
-    train_loader = DataLoader(train_dataset, batch_size=args.batch_size, shuffle=True)
-    test_loader = DataLoader(test_dataset, batch_size=args.batch_size, shuffle=False)
+    ## MNIST Dataset...
+    transform = transforms.Compose([transforms.ToTensor()]) # does two things: 1) converts the image to a Pytorch Tensor, 2) scales pixel values from [0, 255] → [0, 1] (float32) 
+    mnist_train_dataset = datasets.MNIST(root='./data_MNIST', train=True, download=True, transform=transform)
+    mnist_test_dataset = datasets.MNIST(root='./data_MNIST', train=False, download=True, transform=transform)
+    mnist_train_loader = DataLoader(mnist_train_dataset, batch_size=args.batch_size, shuffle=True)
+    mnist_test_loader = DataLoader(mnist_test_dataset, batch_size=args.batch_size, shuffle=False)
+    # fashion MNIST Dataset...
+    fashion_train_dataset = datasets.FashionMNIST(root='./data_fashion', train=True, download=True, transform=transform)
+    fashion_test_dataset = datasets.FashionMNIST(root='./data_fashion', train=False, download=True, transform=transform)
+    fashion_train_loader = DataLoader(fashion_train_dataset, batch_size=args.batch_size, shuffle=True)
+    fashion_test_loader = DataLoader(fashion_test_dataset, batch_size=args.batch_size, shuffle=False)
+    # CIFAR-10 Dataset...
+    transform_rgb = transforms.Compose([transforms.ToTensor(), transforms.Normalize((0.5, 0.5, 0.5), (0.5, 0.5, 0.5))])
+    cifar_train_dataset = datasets.CIFAR10(root='./data_CIFAR10', train=True, download=True, transform=transform_rgb)
+    cifar_test_dataset = datasets.CIFAR10(root='./data_CIFAR10', train=False, download=True, transform=transform_rgb)
+    cifar_train_loader = DataLoader(cifar_train_dataset, batch_size=args.batch_size, shuffle=True)
+    cifar_test_loader = DataLoader(cifar_test_dataset, batch_size=args.batch_size, shuffle=False)
     # ### Data Preprocessing End ### (Do not edit this)
 
-    sample_img, _ = train_dataset[0]
+    sample_img, _ = mnist_train_dataset[0]
     in_channel = sample_img.shape[0]
     model = DDPM(in_channel=in_channel, out_channel=in_channel)
     model.to(device)
 
-    run_name = f"exps_ddpm/final/ddpm_{args.epochs}ep_{args.batch_size}bs_{args.learning_rate}lr_{args.num_steps}num_steps_{args.masking_schedule}_masking_schedule" # Change run name based on your experiments
+    run_name = f"exps_ddpm/final/ddpm_{args.epochs}ep_{args.batch_size}bs_{args.learning_rate}lr_{args.num_steps}num_steps_{args.masking_schedule}_masking_schedule_{args.dataset}_dataset" # Change run name based on your experiments
     os.makedirs(run_name, exist_ok=True)
+
+    if args.dataset == "mnist":
+        train_loader = mnist_train_loader
+        test_loader = mnist_test_loader
+    elif args.dataset == "cifar10":
+        train_loader = cifar_train_loader
+        test_loader = cifar_test_loader
+    else:
+        train_loader = fashion_train_loader
+        test_loader = fashion_test_loader
 
     if args.mode == "train":
         model.train()
