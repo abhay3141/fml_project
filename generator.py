@@ -18,7 +18,13 @@ def generate_images_from_samples(output_dir, samples):
         shutil.rmtree(output_dir)
     os.makedirs(output_dir, exist_ok=True)
     for i in range(samples.shape[0]):
-        plt.imshow(samples[i, 0].detach().cpu().numpy(), cmap='gray')
+        img = samples[i].detach().cpu()
+        if img.shape[0] == 1:  # grayscale
+            img = img[0]
+            plt.imshow(img, cmap='gray')
+        else:  # RGB
+            img = img.permute(1, 2, 0)
+            plt.imshow(img)
         plt.axis('off')
         plt.savefig(os.path.join(output_dir, f"sample_{i}.png"))
         plt.close()
@@ -68,12 +74,13 @@ def parse_args():
     parser = argparse.ArgumentParser(description="Samples Generator")
     parser.add_argument("--diffusion", type=str, default="ddpm", choices=["ddpm", "conditional_ddpm"], help="Type of diffusion")
     parser.add_argument("--epochs", type=int, default=25, help="Number of training epochs")
-    parser.add_argument("--batch_size", type=int, default=512, help="Batch size")
+    parser.add_argument("--batch_size", type=int, default=256, help="Batch size")
     parser.add_argument("--learning_rate", type=float, default=1e-4, help="Learning rate")
     parser.add_argument("--num_steps", type=int, default=1000, help="Number of diffusion steps")
-    parser.add_argument("--num_samples", type=int, default=64, help="Number of samples to generate")
+    parser.add_argument("--num_samples", type=int, default=16, help="Number of samples to generate")
     parser.add_argument("--masking_schedule", type=str, default="linear", choices=["linear", "cosine"], help="Masking Schedule: linear or cosine")
     parser.add_argument("--generate_images", type=int, default=0, choices=[0, 1], help="See the generated samples")
+    parser.add_argument("--dataset", type=str, default="mnist", choices=["mnist", "fashion", "cifar"], help="which dataset you want to choose")
     return parser.parse_args()
 
 if __name__ == "__main__":
@@ -83,7 +90,7 @@ if __name__ == "__main__":
     if device.type == "cuda":
         print("GPU Name:", torch.cuda.get_device_name(0))
 
-    run_name = f"exps_ddpm/final/{args.diffusion}_{args.epochs}ep_{args.batch_size}bs_{args.learning_rate}lr_{args.num_steps}num_steps_{args.masking_schedule}_masking_schedule" # Change run name based on your experiments
+    run_name = f"exps_ddpm/final/ddpm_{args.epochs}ep_{args.batch_size}bs_{args.learning_rate}lr_{args.num_steps}num_steps_{args.masking_schedule}_masking_schedule_{args.dataset}_dataset" # Change run name based on your experiments
     
     fid_csv_file = "fid_results.csv"
     columns = ["diffusion_type", "batch_size", "epochs", "num_steps", "learning_rate", "masking_schedule", "class_num", "fid_score", "ideal_value"]
@@ -94,11 +101,37 @@ if __name__ == "__main__":
 
     # dataset loading
     transform = transforms.Compose([transforms.ToTensor()])
-    train_dataset = datasets.MNIST(root='./data', train=True, download=True, transform=transform)
-    train_loader = DataLoader(train_dataset, batch_size=64, shuffle=True)
-    test_dataset = datasets.MNIST(root='./data', train=False, download=True, transform=transform)
-    test_loader = DataLoader(test_dataset, batch_size=64, shuffle=False)
-    ####
+    mnist_train_dataset = datasets.MNIST(root='./data_MNIST', train=True, download=True, transform=transform)
+    mnist_test_dataset = datasets.MNIST(root='./data_MNIST', train=False, download=True, transform=transform)
+    mnist_train_loader = DataLoader(mnist_train_dataset, batch_size=args.batch_size, shuffle=True)
+    mnist_test_loader = DataLoader(mnist_test_dataset, batch_size=args.batch_size, shuffle=False)
+    # fashion MNIST Dataset...
+    fashion_train_dataset = datasets.FashionMNIST(root='./data_fashion', train=True, download=True, transform=transform)
+    fashion_test_dataset = datasets.FashionMNIST(root='./data_fashion', train=False, download=True, transform=transform)
+    fashion_train_loader = DataLoader(fashion_train_dataset, batch_size=args.batch_size, shuffle=True)
+    fashion_test_loader = DataLoader(fashion_test_dataset, batch_size=args.batch_size, shuffle=False)
+    # CIFAR-10 Dataset...
+    transform_rgb = transforms.Compose([transforms.ToTensor(), transforms.Normalize((0.5, 0.5, 0.5), (0.5, 0.5, 0.5))])
+    cifar_train_dataset = datasets.CIFAR10(root='./data_CIFAR10', train=True, download=True, transform=transform_rgb)
+    cifar_test_dataset = datasets.CIFAR10(root='./data_CIFAR10', train=False, download=True, transform=transform_rgb)
+    cifar_train_loader = DataLoader(cifar_train_dataset, batch_size=args.batch_size, shuffle=True)
+    cifar_test_loader = DataLoader(cifar_test_dataset, batch_size=args.batch_size, shuffle=False)
+
+    if args.dataset == "mnist":
+        train_dataset = mnist_train_dataset
+        train_loader = mnist_train_loader
+        test_dataset = mnist_test_dataset
+        test_loader = mnist_test_loader
+    elif args.dataset == "cifar":
+        train_dataset = cifar_train_dataset
+        train_loader = cifar_train_loader
+        test_dataset = cifar_test_dataset
+        test_loader = cifar_test_loader
+    else:
+        train_dataset = fashion_train_dataset
+        train_loader = fashion_train_loader
+        test_dataset = fashion_test_dataset
+        test_loader = fashion_test_loader
 
     sample_img, _ = train_dataset[0]
     in_channel = sample_img.shape[0]

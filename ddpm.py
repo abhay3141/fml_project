@@ -86,8 +86,8 @@ def sample(model, device, num_samples, num_steps, masking_schedule):
 
 def parse_args():
     parser = argparse.ArgumentParser(description="DDPM Model Template")
-    parser.add_argument("--epochs", type=int, default=10, help="Number of training epochs")
-    parser.add_argument("--batch_size", type=int, default=64, help="Batch size")
+    parser.add_argument("--epochs", type=int, default=25, help="Number of training epochs")
+    parser.add_argument("--batch_size", type=int, default=256, help="Batch size")
     parser.add_argument("--learning_rate", type=float, default=1e-4, help="Learning rate")
     parser.add_argument("--num_steps", type=int, default=1000, help="Number of diffusion steps")
     parser.add_argument("--num_samples", type=int, default=16, help="Number of samples to generate")
