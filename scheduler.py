@@ -63,32 +63,3 @@ class NoiseSchedulerDDPM():
     def __len__(self):
         return self.num_timesteps
     
-class MaskSchedulerD3PM():
-    """
-    Mask scheduler for Discrete Diffusion (D3PM) models.
-
-    Args:
-        num_timesteps: int, number of timesteps in the diffusion process
-        mask_type: str, type of mask scheduling ("uniform", "linear", etc.)
-        **kwargs: additional arguments for mask scheduling
-
-    This object sets up the mask schedule for each timestep.
-    """
-
-    def __init__(self, num_timesteps=50, mask_type="uniform", **kwargs):
-        self.num_timesteps = num_timesteps
-        self.mask_type = mask_type
-
-        if mask_type == "linear":
-            self.init_linear_schedule(**kwargs)
-        else:
-            raise NotImplementedError(f"{mask_type} mask scheduler is not implemented")
-
-    def init_linear_schedule(self):
-        """
-        Initializes a linear mask schedule where the mask probability increases linearly.
-        """
-        self.mask_probs = None
-
-    def __len__(self):
-        return self.num_timesteps
